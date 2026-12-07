@@ -47,6 +47,12 @@ async function generate(article: Article, source: Source): Promise<Draft> {
 }
 async function main() {
 let tweets: Tweet[] = [];
+if(db&&!xOnly){
+ const {data,error}=await db.from('news_sources').select('id,definition');if(error)throw error;
+ const merged=new Map(SOURCES.map(s=>[s.id,s]));
+ for(const row of data||[])if(!row.id.startsWith('x-'))merged.set(row.id,row.definition as Source);
+ sources=[...merged.values()].filter(s=>s.enabled&&(!only||only.includes(s.id)));
+}
 if (xOnly) {
   if (!db) throw new Error('X intake requires database persistence');
   const {data: accounts,error: accountError} = await db.from('twitter_accounts').select('username').eq('enabled',true);
