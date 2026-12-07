@@ -1,3 +1,4 @@
+import {requestHasAdminSession,isAdminPassword} from '@/lib/admin-session';
 /**
  * 管理员 API — 增删 Twitter 账号
  * 认证：请求头 X-Admin-Token 需匹配环境变量 ADMIN_PASSWORD
@@ -9,9 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export const runtime = 'nodejs';
 
 function isAdmin(request: Request): boolean {
-  const token = request.headers.get('x-admin-token');
-  const expected = process.env.ADMIN_PASSWORD;
-  return !!expected && token === expected;
+  return requestHasAdminSession(request)||isAdminPassword(request.headers.get('x-admin-token'));
 }
 
 function getAdminSupabase(): SupabaseClient | null {
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const username = (body.username || '').trim().replace(/^@/, '');
     if (!username) return Response.json({ error: '缺少 username' }, { status: 400 });
-    if (/\s/.test(username)) {
+    if (!/^[A-Za-z0-9_]{1,15}$/.test(username)) {
       return Response.json({ error: '用户名不能包含空格，请使用真实 Twitter handle' }, { status: 400 });
     }
 
